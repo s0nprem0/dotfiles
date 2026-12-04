@@ -180,6 +180,8 @@ tmp/
 # package-lock.json is machine-resolved; package.json is generated too.
 .config/opencode/package-lock.json
 .config/opencode/package.json
+# systemd writes enablement symlinks into the deployed unit directory.
+.config/systemd/user/*.wants/
 # Per-host git settings, generated from .config/git/hosts/ by install.sh.
 .config/git/host.gitconfig
 

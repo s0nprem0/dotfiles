@@ -8,13 +8,15 @@ set -euo pipefail
 # Pass --wsl to skip compositor/hardware packages
 # and configure WSL (systemd, metadata automount).
 #
-# Usage:  ./install.sh [--wsl] [--gui] [--dry-run]
+# Usage:  ./install.sh [--wsl] [--gui] [--freellmapi] [--dry-run]
 #
 #   --wsl      WSL2 mode: skip compositor/audio/bluetooth packages and
 #              write /etc/wsl.conf.
 #   --gui      Also install the optional desktop bits (waybar, fuzzel, mako).
 #              Their config is deployed either way; this flag only pulls the
 #              packages, since a bare symlink is inert without the binary.
+#   --freellmapi  Install/update the FreeLLMAPI gateway and enable its user
+#              service. The checkout stays in ~/.local/share/freellmapi.
 #   --dry-run  Print the full plan and exit. Changes NOTHING: no packages, no
 #              keyring init, no symlinks, no /etc edits, no service changes.
 #
@@ -39,13 +41,15 @@ REPO="${REPO:-https://github.com/s0nprem0/dotfiles}"
 
 WSL_MODE=false
 GUI_MODE=false
+FREELMAPI_MODE=false
 DRY_RUN=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --wsl) WSL_MODE=true; shift ;;
     --gui) GUI_MODE=true; shift ;;
+    --freellmapi) FREELMAPI_MODE=true; shift ;;
     --dry-run) DRY_RUN=true; shift ;;
-    -h|--help) sed -n '3,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '3,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -266,7 +270,7 @@ PACMAN_PKGS=(
   # Git tooling + shell history
   git-delta atuin
   # Development
-  base-devel git rustup
+  base-devel git rustup nodejs npm
   # Containers (Docker Desktop + WSL integration uses the Linux CLI here)
   docker docker-compose docker-buildx
   # Qt / GTK theming
@@ -338,6 +342,7 @@ if $DRY_RUN; then
   echo "Platform:  $(. /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-unknown}")"
   $WSL_MODE && echo "WSL mode:  yes" || echo "WSL mode:  no"
   $GUI_MODE  && echo "GUI pkgs:  included" || echo "GUI pkgs:  excluded (--gui to include)"
+  $FREELMAPI_MODE && echo "FreeLLMAPI: install/update + user service" || echo "FreeLLMAPI: not requested (--freellmapi to include)"
 
   echo ""
   echo "Would install (pacman):"
@@ -426,6 +431,9 @@ if $DRY_RUN; then
   fi
   if [[ -d "$DOTFILES/primo" ]]; then
     echo "build the primo Rust helpers (cargo)."
+  fi
+  if $FREELMAPI_MODE; then
+    echo "install/build FreeLLMAPI and enable freellmapi.service (--freellmapi)."
   fi
   echo "Clean the pacman cache."
   echo ""
@@ -563,6 +571,22 @@ if [[ -f "$DOTFILES/.config/opencode/package.json" ]]; then
 fi
 
 # ──────────────────────────────────────────────
+# 7a. FreeLLMAPI (opt-in, installed outside the repo)
+# ──────────────────────────────────────────────
+if $FREELMAPI_MODE; then
+  if [[ -x "$DOTFILES/scripts/freellmapi-install.sh" ]]; then
+    info "Installing/updating FreeLLMAPI ..."
+    if "$DOTFILES/scripts/freellmapi-install.sh" --update; then
+      ok "FreeLLMAPI ready"
+    else
+      warn "FreeLLMAPI install failed"
+    fi
+  else
+    warn "scripts/freellmapi-install.sh not found; skipping FreeLLMAPI"
+  fi
+fi
+
+# ──────────────────────────────────────────────
 # 7b. Fetch zsh plugins
 #
 # plugins/ is gitignored, so a fresh checkout has none, and plugin.zsh would
@@ -629,6 +653,13 @@ if ! $WSL_MODE; then
   systemctl --user enable --now pipewire-pulse.service 2>/dev/null && ok "pipewire-pulse (user)" || warn "pipewire-pulse"
   systemctl --user enable --now wireplumber.service 2>/dev/null && ok "wireplumber (user)" || warn "wireplumber"
   systemctl --user enable --now gnome-keyring-daemon.service 2>/dev/null && ok "gnome-keyring (user)" || warn "gnome-keyring"
+fi
+
+# FreeLLMAPI is useful on WSL too, so enable its unit outside the !WSL guard.
+if [[ -d "$HOME/.local/share/freellmapi" ]] && command -v systemctl >/dev/null 2>&1; then
+  info "Enabling FreeLLMAPI user service ..."
+  systemctl --user daemon-reload 2>/dev/null || true
+  systemctl --user enable --now freellmapi.service 2>/dev/null && ok "freellmapi (user)" || warn "freellmapi"
 fi
 
 # ──────────────────────────────────────────────

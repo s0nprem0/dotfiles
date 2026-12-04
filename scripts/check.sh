@@ -23,7 +23,7 @@ section "Shell syntax"
 SHELL_FILES=(
   install.sh deploy.sh uninstall.sh
   scripts/session.sh scripts/check.sh scripts/theme_switcher
-  scripts/rebuild_thunar.sh
+  scripts/rebuild_thunar.sh scripts/freellmapi-install.sh
 )
 for f in "${SHELL_FILES[@]}"; do
   [[ -f "$f" ]] || { warn "$f missing (skipped)"; continue; }

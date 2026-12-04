@@ -19,6 +19,7 @@ it.
 │   ├── check.sh          # validate the repo (read-only)
 │   ├── session.sh        # report session, optionally start waybar/mako
 │   ├── theme_switcher    # regenerate colours from a wallpaper
+│   ├── freellmapi-install.sh # FreeLLMAPI gateway installer/updater
 │   └── rebuild_thunar.sh
 └── .config/              # everything deployed to ~/.config
 ```
@@ -36,6 +37,7 @@ it.
 | `fontconfig/`| Font rules                                          |
 | `gtk-3.0/`, `gtk-4.0/`, `qt5ct/`, `qt6ct/` | Toolkit theming |
 | `opencode/`  | OpenCode CLI config                                |
+| `systemd/`   | User units, including the FreeLLMAPI gateway       |
 | `waybar/`    | Optional status bar                                |
 | `fuzzel/`    | Optional application launcher                      |
 | `mako/`      | Optional notification daemon                       |
@@ -61,6 +63,7 @@ Flags:
 | `--dry-run`  | Print the plan and exit. Changes nothing.                           |
 | `--wsl`      | WSL2 mode: skip compositor/audio/bluetooth packages, write `/etc/wsl.conf`. |
 | `--gui`      | Also install waybar, fuzzel, and mako.                             |
+| `--freellmapi` | Install/update the FreeLLMAPI gateway and enable its user service. |
 
 Environment overrides: `SKIP_UPGRADE=1` (refresh package DBs only, no full
 `-Syu`), `SKIP_CHSH=1` (do not change your default shell).
@@ -78,6 +81,28 @@ git pull
 
 Deploying is idempotent: a config dir that is already linked to the right place
 is left untouched.
+
+## FreeLLMAPI
+
+The FreeLLMAPI gateway is installed outside the repo at
+`~/.local/share/freellmapi`. Dotfiles tracks only the user unit
+(`.config/systemd/user/freellmapi.service`), the installer, and the OpenCode
+provider entry.
+
+```sh
+scripts/freellmapi-install.sh            # install/repair, write key, start service
+scripts/freellmapi-install.sh --update   # pull upstream, npm ci, rebuild
+./install.sh --freellmapi                # include it in a dotfiles install
+```
+
+First install takes a few minutes (npm install plus the Vite build). The
+gateway listens on `http://localhost:3001`; the unified key is written to
+`~/.secrets/freellmapi-key` (mode 0600) and OpenCode reads it through
+`{file:~/.secrets/freellmapi-key}`. Open the dashboard once to create the admin
+account and add free provider keys. Logs: `journalctl --user -u freellmapi`.
+
+To remove it: `systemctl --user disable --now freellmapi`, then delete
+`~/.local/share/freellmapi` and `~/.secrets/freellmapi-key`.
 
 ## Roll back
 
