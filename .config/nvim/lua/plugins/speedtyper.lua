@@ -1,5 +1,5 @@
 return {
-  "NStefan002/speedtyper.nvim",
+  "s0nprem0/speedtyper.nvim",
   cmd = "Speedtyper",
   opts = {},
 }
