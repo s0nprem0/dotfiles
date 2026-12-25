@@ -73,9 +73,25 @@ for dir in "$CONFIG_SRC"/*/; do
     for entry in "$src"/* "$src"/.[!.]*; do
       [ -e "$entry" ] || continue
       ename=$(basename "$entry")
-      ln -sfn "$entry" "$dst/$ename"
+      edst="$dst/$ename"
+
+      if [ -L "$edst" ] && [ "$(readlink "$edst")" = "$entry" ]; then
+        continue
+      fi
+
+      # Match the top-level config backup rotation for real entries that
+      # collide with a managed link.
+      if [ -e "$edst" ] && [ ! -L "$edst" ]; then
+        if [ -e "$edst.bak" ]; then
+          mv "$edst.bak" "$edst.bak.previous"
+        fi
+        echo "  backup  opencode/$ename  →  $ename.bak"
+        mv "$edst" "$edst.bak"
+      fi
+
+      ln -sfn "$entry" "$edst"
+      echo "  link    opencode/$ename"
     done
-    echo "  link    opencode/ (real dir, linked entries)"
     continue
   fi
 
@@ -142,8 +158,31 @@ for file in .zshenv; do
   echo "  link    $file"
 done
 
+# Symlink tracked helper scripts into ~/.local/bin.
+for src in "$DOTFILES/.local/bin"/*; do
+  [ -f "$src" ] || continue
+  name=$(basename "$src")
+  dst="$HOME/.local/bin/$name"
+
+  if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then
+    continue
+  fi
+
+  if [ -e "$dst" ] && [ ! -L "$dst" ]; then
+    if [ -e "$dst.bak" ]; then
+      mv "$dst.bak" "$dst.bak.previous"
+    fi
+    echo "  backup  .local/bin/$name  →  $name.bak"
+    mv "$dst" "$dst.bak"
+  fi
+
+  mkdir -p "$(dirname "$dst")"
+  ln -sfn "$src" "$dst"
+  echo "  link    .local/bin/$name"
+done
+
 echo ""
-echo "Done. Only directories in $DOTFILES/.config/ were touched."
+echo "Done. Managed symlinks in ~/.config, ~/.local/bin, and ~/.zshenv were updated."
 echo ""
 echo "To regenerate colours from wallpaper, run:  matugen image ~/wallpaper.jpg"
 echo "To undo this deploy, run:  ./uninstall.sh --dry-run  then  ./uninstall.sh"

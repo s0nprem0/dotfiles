@@ -3,8 +3,8 @@
 Personal dotfiles for Arch Linux, tested on Arch WSL2.
 
 Managed with Git and deployed by symlink. `install.sh` owns packages and system
-setup; `deploy.sh` owns the symlinks into `~/.config`; `uninstall.sh` reverses
-it.
+setup; `deploy.sh` owns the symlinks into `~/.config`, `~/.local/bin`, and
+`~/.zshenv`; `uninstall.sh` reverses it.
 
 ## Layout
 
@@ -21,6 +21,7 @@ it.
 │   ├── theme_switcher    # regenerate colours from a wallpaper
 │   ├── freellmapi-install.sh # FreeLLMAPI gateway installer/updater
 │   └── rebuild_thunar.sh
+├── .local/bin/           # helper scripts linked into ~/.local/bin
 └── .config/              # everything deployed to ~/.config
 ```
 
@@ -37,6 +38,7 @@ it.
 | `gtk-3.0/`, `gtk-4.0/`, `qt5ct/`, `qt6ct/` | Toolkit theming |
 | `opencode/`  | OpenCode CLI config                                |
 | `systemd/`   | User units, including the FreeLLMAPI gateway       |
+| `.local/bin/`| Shell helpers linked into `~/.local/bin`            |
 | `waybar/`    | Optional status bar                                |
 | `fuzzel/`    | Optional application launcher                      |
 | `mako/`      | Optional notification daemon                       |
