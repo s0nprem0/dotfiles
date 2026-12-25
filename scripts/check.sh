@@ -36,6 +36,29 @@ for f in "${SHELL_FILES[@]}"; do
 done
 rm -f /tmp/opencode/check-syntax.$$
 
+# ── 1b. Zsh syntax ─────────────────────────────────────────────────────────
+section "Zsh syntax"
+ZSH_FILES=(
+  .zshenv
+  .config/zsh/.zshenv .config/zsh/.zprofile .config/zsh/.zshrc
+  .config/zsh/alias.zsh .config/zsh/binding.zsh .config/zsh/fzf.zsh
+  .config/zsh/options.zsh .config/zsh/plugin.zsh .config/zsh/prompt.zsh
+)
+if command -v zsh >/dev/null 2>&1; then
+  for f in "${ZSH_FILES[@]}"; do
+    [[ -f "$f" ]] || { warn "$f missing (skipped)"; continue; }
+    if zsh -n "$f" 2>/tmp/opencode/check-zsh-syntax.$$; then
+      pass "zsh -n $f"
+    else
+      fail "zsh -n $f"
+      sed 's/^/      /' /tmp/opencode/check-zsh-syntax.$$
+    fi
+  done
+  rm -f /tmp/opencode/check-zsh-syntax.$$
+else
+  warn "zsh not installed — skipping zsh syntax checks"
+fi
+
 # ── 2. ShellCheck (optional) ───────────────────────────────────────────────
 section "ShellCheck"
 if command -v shellcheck >/dev/null 2>&1; then
@@ -88,16 +111,16 @@ else
 fi
 
 # ── 4. No removed-component dependencies ───────────────────────────────────
-# The compositor / QML-shell layers were deleted from this repo. A *runtime*
-# probe (session.sh detecting a compositor) is fine; a dependency is not.
-# Excluded: this script, prose explaining the history, and comment lines — a
-# note saying "this used to drive X" is documentation, not a dependency.
+# The compositor / QML-shell layers and atuin were deleted from this repo. A
+# *runtime* probe (session.sh detecting a compositor) is fine; a dependency is
+# not. Excluded: this script, prose explaining the history, and comment lines —
+# a note saying "this used to drive X" is documentation, not a dependency.
 section "Removed-component dependencies"
-QS_REFS=$(git grep -niE 'quickshell|\buwsm\b|wlogout' -- \
+QS_REFS=$(git grep -niE 'quickshell|\buwsm\b|wlogout|\batuin\b' -- \
   ':!.config/opencode' ':!scripts/check.sh' ':!*.md' 2>/dev/null \
   | grep -vE ':\s*(#|//)' | head -20)
 if [[ -z "$QS_REFS" ]]; then
-  pass "no QuickShell/uWSM/wlogout dependencies"
+  pass "no QuickShell/uWSM/wlogout/atuin dependencies"
 else
   fail "leftover dependencies:"
   printf '      %s\n' "$QS_REFS"
