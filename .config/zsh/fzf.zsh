@@ -30,7 +30,7 @@ fi
 export FZF_CTRL_T_OPTS="--preview \"$FZF_PREVIEW\""
 
 # Official key bindings (CTRL-T files, CTRL-R history, ALT-C dirs).
-# fzf >= 0.48 ships them via --zsh; cached like zoxide/atuin inits and
+# fzf >= 0.48 ships them via --zsh; cached like zoxide's init and
 # regenerated whenever the binary is newer (post-upgrade).
 if (( $+commands[fzf] )); then
   FZF_CACHE="$XDG_CACHE_HOME/zsh/fzf.zsh"

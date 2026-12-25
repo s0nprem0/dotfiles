@@ -267,8 +267,8 @@ PACMAN_PKGS=(
   gvfs gvfs-mtp
   # Utilities
   fzf fd bat zoxide eza keychain jq socat powertop libnotify
-  # Git tooling + shell history
-  git-delta atuin
+  # Git tooling
+  git-delta
   # Development
   base-devel git rustup nodejs npm
   # Containers (Docker Desktop + WSL integration uses the Linux CLI here)
@@ -797,7 +797,7 @@ if command -v docker &>/dev/null || getent group docker &>/dev/null; then
 fi
 
 # ──────────────────────────────────────────────
-# 13. Git + Atuin setup
+# 13. Git setup
 # ──────────────────────────────────────────────
 if [[ -d "$XDG_CONFIG_HOME/git" ]]; then
   info "Configuring git host settings ..."
@@ -876,12 +876,6 @@ if [[ -d "$XDG_CONFIG_HOME/git" ]]; then
     ok "Commit signing enabled ($KEY_ID)"
   else
     warn "Skipping signing config (no key)"
-  fi
-
-  # Import existing shell history into atuin (idempotent)
-  if command -v atuin &>/dev/null && [[ -s "$HOME/.local/state/zsh/history" ]]; then
-    HISTFILE="$HOME/.local/state/zsh/history" atuin import auto 2>/dev/null \
-      && ok "atuin history imported" || warn "atuin import skipped"
   fi
 fi
 

@@ -29,7 +29,7 @@ section() { $QUIET || printf '\n\033[1;34m==>\033[0m %s\n' "$*"; }
 
 # ── Binaries ──
 section "Binaries"
-for bin in zsh git nvim fzf fd bat eza zoxide atuin; do
+for bin in zsh git nvim fzf fd bat eza zoxide; do
   if command -v "$bin" &>/dev/null; then ok "$bin"; else warn "$bin (optional/missing)"; fi
 done
 for bin in cargo opencode; do

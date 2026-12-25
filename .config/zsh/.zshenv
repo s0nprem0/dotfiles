@@ -81,7 +81,7 @@ if is_wsl; then
   fi
 fi
 
-# Cache/state dirs used by .zshrc (compinit, dircolors, zoxide, atuin, fzf).
+# Cache/state dirs used by .zshrc (compinit, dircolors, zoxide, fzf).
 mkdir -p "$XDG_CACHE_HOME/zsh" "$XDG_STATE_HOME/zsh"
 
 # nub shims

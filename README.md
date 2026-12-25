@@ -31,7 +31,6 @@ it.
 | `nvim/`      | Neovim (LazyVim-based)                             |
 | `tmux/`      | Tmux                                                |
 | `ranger/`    | File manager                                        |
-| `atuin/`     | Shell history                                       |
 | `git/`       | Git config: shared base + per-host overrides       |
 | `matugen/`   | Material You colour generator and its templates     |
 | `fontconfig/`| Font rules                                          |
