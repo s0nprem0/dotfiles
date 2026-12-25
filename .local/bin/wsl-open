@@ -4,17 +4,39 @@
 # Replacement for wslview that avoids its slow curl-based URL validation and
 # the "system cannot find the file specified" failures on schemeless inputs.
 # Uses PowerShell Start-Process directly.
+#
+# Usage: wsl-open <url-or-path>
 
 set -u
 
+usage() {
+  sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+}
+
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+  --) shift ;;
+esac
+
 arg="${1:-}"
 if [[ -z "$arg" ]]; then
-  echo "wsl-open: no target given" >&2
+  usage >&2
+  exit 2
+fi
+if [[ $# -gt 1 ]]; then
+  echo "wsl-open: expected one target" >&2
+  usage >&2
   exit 2
 fi
 
-# Resolve the target to pass to Start-Process.
-if [[ "$arg" =~ ^[a-zA-Z][a-zA-Z0-9+.-]*: ]]; then
+# Resolve the target to pass to Start-Process. Check existing paths before
+# heuristics so files like notes.txt open as files, not https://notes.txt.
+if [[ -e "$arg" ]]; then
+  target="$(wslpath -w "$arg" 2>/dev/null || printf '%s' "$arg")"
+elif [[ "$arg" =~ ^[a-zA-Z0-9.-]+:[0-9]+(/.*)?$ ]]; then
+  # Schemeless host:port (e.g. localhost:3000) -> assume https.
+  target="https://${arg}"
+elif [[ "$arg" =~ ^[a-zA-Z][a-zA-Z0-9+.-]*: ]]; then
   # Already has a scheme (http:, https:, mailto:, file:, ...).
   target="$arg"
 elif [[ "$arg" =~ ^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(/.*)?$ ]]; then
@@ -42,5 +64,9 @@ if [[ -z "$PS_EXE" ]]; then
   exit 127
 fi
 
-"$PS_EXE" -NoProfile -NonInteractive -ExecutionPolicy Bypass \
-  -Command "Start-Process '${ps_target}'" >/dev/null 2>&1
+if ! err=$("$PS_EXE" -NoProfile -NonInteractive -ExecutionPolicy Bypass \
+  -Command "Start-Process -FilePath '${ps_target}' -ErrorAction Stop" 2>&1 >/dev/null); then
+  echo "wsl-open: failed to open: $arg" >&2
+  [[ -n "$err" ]] && printf '%s\n' "$err" >&2
+  exit 1
+fi

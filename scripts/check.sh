@@ -22,8 +22,9 @@ section() { printf '\n== %s\n' "$1"; }
 section "Shell syntax"
 SHELL_FILES=(
   install.sh deploy.sh uninstall.sh
-  scripts/session.sh scripts/check.sh scripts/theme_switcher
+  scripts/doctor.sh scripts/session.sh scripts/check.sh scripts/theme_switcher
   scripts/rebuild_thunar.sh scripts/freellmapi-install.sh
+  .local/bin/docker-toggle .local/bin/git-credential-gcm .local/bin/wsl-open
 )
 for f in "${SHELL_FILES[@]}"; do
   [[ -f "$f" ]] || { warn "$f missing (skipped)"; continue; }

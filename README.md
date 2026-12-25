@@ -167,8 +167,10 @@ Shell behaviour under WSL:
 - Windows `/mnt/*` entries are stripped from `PATH`, so Windows executables
   never shadow Linux tools. Interop still works via explicit `.exe` paths.
 - `pbcopy`/`pbpaste`, tmux yank, and nvim clipboard route through `clip.exe`.
-- Interop aliases: `explorer`, `start`, `winpath`, `cdwin`, `open` (opens via
-  `wsl-open`, a robust replacement for `wslview`).
+- Interop helpers: `explorer [path]` (defaults to current dir), `start`,
+  `winpath`, `cdwin [subpath]`, `open` (opens via `.local/bin/wsl-open`, a
+  robust replacement for `wslview`). Windows helper paths are resolved through
+  `wslpath`, with `/mnt/c/...` as fallback.
 
 Start a session explicitly rather than from `.zprofile`; see
 `scripts/session.sh`.

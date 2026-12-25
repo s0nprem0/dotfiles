@@ -27,6 +27,8 @@ warn() { $QUIET || printf '  \033[1;33m!\033[0m %s\n' "$*"; WARN=$((WARN+1)); }
 err()  { printf '  \033[1;31m✗\033[0m %s\n' "$*"; FAIL=$((FAIL+1)); }
 section() { $QUIET || printf '\n\033[1;34m==>\033[0m %s\n' "$*"; }
 
+is_wsl() { [[ -n "${WSL_DISTRO_NAME:-}" ]] || grep -qi microsoft /proc/version 2>/dev/null; }
+
 # ── Binaries ──
 section "Binaries"
 for bin in zsh git nvim fzf fd bat eza zoxide; do
@@ -85,9 +87,37 @@ else
   err "opencode missing"
 fi
 
+# ── WSL interop ────────────────────────────────────────────────────────────
+section "WSL interop"
+if is_wsl; then
+  if [[ -x "$HOME/.local/bin/wsl-open" ]] || command -v wsl-open &>/dev/null; then
+    ok "wsl-open"
+  else
+    err "wsl-open missing (run deploy.sh)"
+  fi
+  if command -v wslpath &>/dev/null; then
+    ok "wslpath"
+  else
+    err "wslpath missing"
+  fi
+  for win in \
+    'C:\Windows\System32\clip.exe' \
+    'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' \
+    'C:\Windows\explorer.exe' \
+    'C:\Windows\System32\cmd.exe'; do
+    p="$(wslpath -u "$win" 2>/dev/null || true)"
+    if [[ -n "$p" && -e "$p" ]]; then
+      ok "win: $(basename "$p")"
+    else
+      warn "Windows helper not reachable: $win"
+    fi
+  done
+else
+  ok "not WSL — skipped"
+fi
+
 # ── Systemd (user) services, when available ──
 section "Services"
-is_wsl() { [[ -n "${WSL_DISTRO_NAME:-}" ]] || grep -qi microsoft /proc/version 2>/dev/null; }
 if is_wsl; then
   ok "WSL host — audio services (pipewire/wireplumber) not expected"
 elif command -v systemctl &>/dev/null && systemctl --user is-system-running &>/dev/null; then
